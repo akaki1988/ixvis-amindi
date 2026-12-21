@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11262a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>იხვის ამინდი</title>
+<meta name="claude:search" content="A mobile duck-hunting weather app in Georgian. Shows wind and temperature for wetland spots, a daily duck activity estimate per location, and the likely zones where a new migration wave may arrive. Dark marsh-at-dawn look with bottom tab bar, like a native phone app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#11262a;--card:#183338;--line:#26474d;--ink:#f2f0e6;--mute:#a7b9b5;--acc:#e3a83b;--hot:#ff7a59;--cold:#7cc8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Georgian",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 16px 8px;display:flex;align-items:center;gap:12px}
+header h1{font-size:24px;line-height:1.1;margin:0;font-weight:800;flex:1}
+header small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.ib:focus-visible,.chip:focus-visible,nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{padding:0 16px calc(env(safe-area-inset-bottom) + 96px);max-width:640px;margin:0 auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none;margin:0 -16px;padding-inline:16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:transparent;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--acc);color:#1b1408;border-color:var(--acc);font-weight:600}
+.hero{background:linear-gradient(170deg,#1f4249,#142c31);border-radius:24px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.hero .t{font-size:72px;font-weight:800;line-height:1}
+.hero .w{font-size:17px;color:var(--mute)}
+.hero .place{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.comp{width:120px;height:120px}
+.comp text{fill:var(--mute);font-size:11px}
+.kv{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.kv b{color:var(--ink);font-weight:600}
+.exp{margin-top:14px;background:var(--card);border-radius:20px;padding:16px}
+.exp h2,.sec h2{font-size:18px;margin:0 0 6px;line-height:1.25}
+.score{display:flex;gap:4px;margin:6px 0 8px}
+.score i{flex:1;height:10px;border-radius:5px;background:var(--line)}
+.score i.on{background:var(--acc)}
+.big{font-size:22px;font-weight:800;color:var(--acc)}
+.why{margin:0;padding-left:18px;color:var(--mute);font-size:15px}
+.sec{margin-top:22px}
+.days{display:grid;gap:2px;background:var(--card);border-radius:20px;overflow:hidden}
+.day{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto 4.4em;align-items:center;gap:8px;padding:12px 14px;background:var(--card);border-bottom:1px solid var(--line);font-size:15px}
+.day:last-child{border:0}
+.day .d{font-weight:600}
+.day .c{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day .tt{text-align:right}
+.day .tt span{color:var(--mute)}
+.wnd{white-space:nowrap;display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.wnd svg{width:16px;height:16px;flex:none}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.spot{background:var(--card);border-radius:20px;padding:14px 16px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+.spot h3{margin:0;font-size:17px;line-height:1.3}
+.spot .r{font-size:13px;color:var(--mute)}
+.spot .n{text-align:right;font-size:15px}
+.spot .bar{margin-top:8px}
+.spot p{grid-column:1/-1;margin:6px 0 0;font-size:14px;color:var(--mute)}
+.rank{font-size:26px;font-weight:800;color:var(--acc);text-align:right}
+.zone{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px}
+.zone h3{margin:0;font-size:18px}
+.zone .r{font-size:13px;color:var(--mute);margin-bottom:10px}
+.fl{display:grid;grid-template-columns:4.4em minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:15px;padding:5px 0}
+.fl .bar{grid-column:auto;height:12px;border-radius:6px}
+.fl .bar i{border-radius:6px}
+.fl b{text-align:right;font-weight:600;font-size:14px}
+.zone ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:16px 2px}
+.lead{background:#2a3f2a;border-radius:20px;padding:14px 16px;font-size:15px;margin-bottom:14px}
+.lead b{color:var(--acc)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0c1d20;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
+nav button{background:none;border:0;min-height:52px;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute);border-radius:12px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--acc)}
+.msg{padding:40px 8px;text-align:center;color:var(--mute)}
+.spin{animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>იხვის ამინდი<small id="upd">იტვირთება…</small></h1>
+  <button class="ib" id="refresh" aria-label="განახლება"><svg id="rico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+</header>
+
+<main>
+  <section id="v-weather">
+    <div class="chips" id="chips" role="group" aria-label="ლოკაცია"></div>
+    <div id="hero"><div class="msg">მონაცემები იტვირთება…</div></div>
+    <div class="exp" id="exp" hidden></div>
+    <div class="sec" id="days-sec" hidden><h2>5 დღე</h2><div class="days" id="days"></div></div>
+  </section>
+
+  <section id="v-spots" hidden>
+    <div class="chips" id="dchips" role="group" aria-label="დღე"></div>
+    <div id="spots"></div>
+    <p class="note">ქულა 1–5: რამდენად სავარაუდოა იხვის აქტიური ფრენა და კარგი ნადირობა ამ ადგილას. ითვლება ქარით, ტემპერატურის ცვლილებით, ნალექით, გაყინვით და ახალი ნაკადის შანსით.</p>
+  </section>
+
+  <section id="v-flow" hidden>
+    <div class="lead" id="season"></div>
+    <div id="zones"></div>
+    <p class="note">ახალი ნაკადი ჩვეულებრივ ცივ ფრონტს მოყვება: ჩრდილოეთის ქარი, მკვეთრი აცივება და ყინვა ჩრდილოეთში (ყუბანი, დაღესტანი) იხვს სამხრეთით, ჩვენკენ წამოწევს. გაზაფხულზე პირიქით — სამხრეთის თბილი ქარი მოაქვს უკან მომავალი გუნდები.</p>
+  </section>
+  <p class="note">ამინდი: Open-Meteo. ლოკაციების კოორდინატები მიახლოებითია. პროგნოზი შეფასებაა, გარანტია არა.</p>
+</main>
+
+<nav aria-label="განყოფილებები">
+  <button data-v="weather" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>ამინდი</button>
+  <button data-v="spots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>ლოკაციები</button>
+  <button data-v="flow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10l4 2 4-5 4 5 4-2 4 2M4 17l3 1.5 3-3.5 3 3.5 3-1.5"/></svg>ახალი ნაკადი</button>
+</nav>
+
+<script>
+const SNAP = null; /*__SNAP__*/
+</script>
+<script>
+{
+const SPOTS=[
+ {id:'paliastomi',n:'პალიასტომი',r:'ფოთი, კოლხეთი',z:'W',lat:42.12,lon:41.75,t:'ზამთრის მთავარი ადგილი. ზღვიდან და ჩრდილოეთიდან ახალი გუნდები აქ ჯდება.'},
+ {id:'anaklia',n:'ენგურის შესართავი',r:'ანაკლია',z:'W',lat:42.39,lon:41.58,t:'სანაპირო გზაზე პირველი გაჩერება. ჩრდილო-დასავლეთის ქარი კარგია.'},
+ {id:'rioni',n:'რიონის დელტა',r:'ფოთი',z:'W',lat:42.18,lon:41.66,t:'ჭაობები და არხები, ქარში იხვი შიგნით იწევს.'},
+ {id:'jandari',n:'ჯანდარის ტბა',r:'გარდაბანი',z:'E',lat:41.44,lon:45.20,t:'აღმოსავლეთის მთავარი ტბა. აცივებისას ბევრი იყრის თავს.'},
+ {id:'mtkvari',n:'მტკვრის ჭალები',r:'გარდაბანი',z:'E',lat:41.40,lon:45.10,t:'მდინარე არ იყინება — ყინვაში იხვი აქ ჩამოდის.'},
+ {id:'kumisi',n:'კუმისის ტბა',r:'მარნეული',z:'E',lat:41.58,lon:44.86,t:'არაღრმა ტბა, ძლიერ ყინვაში ნაპირებთან იყინება.'},
+ {id:'alazani',n:'ალაზნის ჭალები',r:'კახეთი',z:'E',lat:41.65,lon:45.95,t:'ჭალის ტყე და ტბორები. დაღესტნიდან მომავალი ნაკადის გზაზე.'},
+ {id:'dali',n:'დალის წყალსაცავი',r:'ვაშლოვანი',z:'E',lat:41.22,lon:46.15,t:'თბილი, შორეული წყალი — ზამთრობით მშვიდი ბანაკი.'},
+ {id:'paravani',n:'ფარავნის ტბა',r:'ჯავახეთი',z:'S',hi:1,lat:41.45,lon:43.80,t:'მაღალმთიანი (2070 მ). ზამთარში იყინება — მაშინ იხვი არ არის.'},
+ {id:'tabatskuri',n:'თაბაწყური',r:'ჯავახეთი',z:'S',hi:1,lat:41.65,lon:43.63,t:'მაღალმთიანი ტბა, საუკეთესოა შემოდგომის და გაზაფხულის გადაფრენისას.'},
+ {id:'madatapa',n:'მადათაფა და ხანჩალი',r:'ნინოწმინდა',z:'S',hi:1,lat:41.18,lon:43.78,t:'ჭაობიანი ტბები, გადაფრენის ზოლზე. ყინვაში ცარიელდება.'}
+];
+const SRC={W:{n:'ყუბანი',lat:45.04,lon:38.98},E:{n:'დაღესტანი',lat:42.98,lon:47.50}};
+const ZONES={W:{n:'კოლხეთის დაბლობი',r:'ფოთი · ანაკლია · რიონის დელტა',src:'W'},E:{n:'ქვემო ქართლი და კახეთი',r:'ჯანდარა · მტკვარი · ალაზანი · დალი',src:'E'},S:{n:'ჯავახეთის ზეგანი',r:'ფარავანი · თაბაწყური · მადათაფა',src:'E'}};
+const WD=['კვ','ორშ','სამ','ოთხ','ხუთ','პარ','შაბ'];
+const DIRS=['ჩრდილოეთის','ჩრდ.-აღმ.','აღმოსავლეთის','სამხ.-აღმ.','სამხრეთის','სამხ.-დას.','დასავლეთის','ჩრდ.-დას.'];
+const PAST=2,NDAYS=5,KEY='ixvi-v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let st={view:'weather',spot:'paliastomi',day:0};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY+'-ui')||'{}'))}catch(e){}
+let D=null;
+
+const wcode=c=>c==null?'':c===0?'მოწმენდილი':c<=2?'ნაწილობრივ ღრუბლიანი':c===3?'მოღრუბლული':c<=48?'ნისლი':c<=57?'ჟინჟღლი':c<=67?'წვიმა':c<=77?'თოვლი':c<=82?'თავსხმა':c<=86?'თოვლჭყაპი':'ჭექა-ქუხილი';
+const dirName=d=>DIRS[Math.round(((d%360)+360)%360/45)%8];
+const arrow=(d,s=16)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" style="transform:rotate(${d+180}deg)" aria-hidden="true"><path d="M12 3l6 16-6-4-6 4z" fill="currentColor"/></svg>`;
+const r1=x=>Math.round(x);
+const isNorth=d=>{d=((d%360)+360)%360;return d>=290||d<=70};
+const isSouth=d=>{d=((d%360)+360)%360;return d>=130&&d<=250};
+const month=()=>new Date().getMonth()+1;
+const spring=()=>{const m=month();return m>=2&&m<=4};
+
+function dayLabel(iso,i){if(i===0)return'დღეს';if(i===1)return'ხვალ';const[y,m,d]=iso.split('-').map(Number);return WD[new Date(y,m-1,d).getDay()]+' '+d}
+
+// probability of a new wave reaching a zone on forecast day i (index into daily arrays)
+function flow(zk,i){
+  const z=ZONES[zk],sp=D.spots.filter(s=>s.z===zk),rep=sp[0].d,src=D.src[z.src].d;
+  let p=0,why=[];
+  const dir=rep.wind_direction_10m_dominant[i],ws=rep.wind_speed_10m_max[i];
+  const drop=Math.max(rep.temperature_2m_max[i-1]-rep.temperature_2m_max[i],rep.temperature_2m_max[i-2]-rep.temperature_2m_max[i]);
+  const sdrop=Math.max(src.temperature_2m_min[i-1]-src.temperature_2m_min[i],src.temperature_2m_min[i-2]-src.temperature_2m_min[i]);
+  if(spring()){
+    if(isSouth(dir)&&ws>=10){p+=.35;why.push('სამხრეთის ქარი '+r1(ws)+' კმ/სთ')}
+    const rise=-drop;if(rise>=4){p+=.25;why.push('დათბობა +'+r1(rise)+'°')}
+    if(src.temperature_2m_max[i]>=8){p+=.15;why.push(SRC[z.src].n+'ში თბება')}
+  }else{
+    if(isNorth(dir)&&ws>=12){p+=.35;why.push(dirName(dir)+' ქარი '+r1(ws)+' კმ/სთ')}
+    else if(isNorth(dir)&&ws>=7){p+=.15;why.push('სუსტი '+dirName(dir).replace('ის','ი')+' ქარი')}
+    if(drop>=7){p+=.35;why.push('მკვეთრი აცივება −'+r1(drop)+'°')}
+    else if(drop>=4){p+=.2;why.push('აცივება −'+r1(drop)+'°')}
+    if(src.temperature_2m_min[i]<=-5){p+=.2;why.push(SRC[z.src].n+'ში ყინვა '+r1(src.temperature_2m_min[i])+'°')}
+    if(sdrop>=6){p+=.15;why.push(SRC[z.src].n+'ში ციდება −'+r1(sdrop)+'°')}
+    if(src.temperature_2m_max[i]<=0){p+=.1;why.push('ჩრდილოეთში თოვლი/ყინული')}
+  }
+  if(zk==='S'){
+    const fr=sp.some(s=>s.d.temperature_2m_max[i]<0&&s.d.temperature_2m_max[i-1]<0);
+    if(fr){p*=.25;why.unshift('ტბები იყინება — ნაკადი გადაუფრენს')}
+    const m=month();if(m===12||m===1){p*=.6}
+  }
+  return{p:Math.min(.95,p),why}
+}
+
+function score(s,i){
+  const d=s.d,tmx=d.temperature_2m_max,tmn=d.temperature_2m_min,ws=d.wind_speed_10m_max[i],pr=d.precipitation_sum[i],wc=d.weather_code[i];
+  let v=2.5,why=[];
+  if(s.hi&&tmx[i]<0&&tmx[i-1]<0){return{v:1,why:['წყალი იყინება — იხვი ტოვებს ტბას']}}
+  if(ws<5){v-=.7;why.push('ქარი თითქმის არ არის — იხვი ნაკლებად ფრენს')}
+  else if(ws<12){why.push('სუსტი ქარი')}
+  else if(ws<=30){v+=.8;why.push('კარგი ქარი '+r1(ws)+' კმ/სთ — დაბლა ფრენს')}
+  else if(ws<=45){v+=.2;why.push('ძლიერი ქარი '+r1(ws)+' კმ/სთ')}
+  else{v-=1;why.push('ქარიშხალი — უჭირს ფრენა')}
+  const drop=tmx[i-1]-tmx[i];
+  if(drop>=5){v+=1;why.push('აცივება −'+r1(drop)+'° — მოძრაობა იმატებს')}
+  else if(drop>=3){v+=.5;why.push('ცივდება −'+r1(drop)+'°')}
+  else if(drop<=-5){v-=.3;why.push('თბება — იხვი ნაკლებად ირხევა')}
+  if(pr>=.5&&pr<=12){v+=.5;why.push('ნალექი — დაბლა და ხშირად ფრენს')}
+  else if(pr>20){v-=.5;why.push('ძლიერი ნალექი')}
+  else if(wc===3||wc===45||wc===48){v+=.3;why.push('მოღრუბლული')}
+  else if(wc===0){v-=.3;why.push('მოწმენდილი — მაღლა ფრენს')}
+  if(!s.hi&&tmn[i]<=-4){v+=.3;why.push('ყინვა — თავს იყრის ღია წყალზე')}
+  const f=flow(s.z,i);if(f.p>=.3){v+=f.p*1.2;why.push('ახალი ნაკადის შანსი')}
+  return{v:Math.max(1,Math.min(5,Math.round(v*2)/2)),why}
+}
+const verb=v=>v>=4.5?'ძალიან კარგი':v>=3.5?'კარგი':v>=2.5?'საშუალო':v>=1.5?'სუსტი':'ცუდი';
+const flowWord=p=>p<.25?'დაბალი':p<.5?'საშუალო':p<.7?'მაღალი':'ძლიერი';
+const bars=v=>'<div class="score" aria-hidden="true">'+[1,2,3,4,5].map(k=>`<i class="${v>=k-.25?'on':''}"></i>`).join('')+'</div>';
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===st.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  ['weather','spots','flow'].forEach(v=>$('v-'+v).hidden=v!==st.view);
+  $('chips').innerHTML=SPOTS.map(s=>`<button class="chip" data-s="${s.id}" aria-pressed="${s.id===st.spot}">${esc(s.n)}</button>`).join('');
+  if(!D)return;
+  const days=D.spots[0].d.time.slice(PAST,PAST+NDAYS);
+  $('dchips').innerHTML=days.map((t,i)=>`<button class="chip" data-d="${i}" aria-pressed="${i===st.day}">${dayLabel(t,i)}</button>`).join('');
+  const s=D.spots.find(x=>x.id===st.spot)||D.spots[0],c=s.c,T=PAST;
+  $('hero').innerHTML=`<div class="hero"><div><div class="t">${r1(c.temperature_2m)}°</div><div class="w">${wcode(c.weather_code)} · შეიგრძნობა ${r1(c.apparent_temperature)}°</div></div>
+   <svg class="comp" viewBox="0 0 120 120" role="img" aria-label="ქარი ${dirName(c.wind_direction_10m)} ${r1(c.wind_speed_10m)} კმ/სთ"><circle cx="60" cy="60" r="46" fill="none" stroke="#26474d" stroke-width="2"/>
+   <text x="60" y="10" text-anchor="middle">ჩ</text><text x="60" y="118" text-anchor="middle">ს</text><text x="116" y="64" text-anchor="middle">ა</text><text x="5" y="64" text-anchor="middle">დ</text>
+   <g transform="rotate(${c.wind_direction_10m+180} 60 60)"><path d="M60 22l10 30h-6v34h-8V52h-6z" fill="#e3a83b"/></g>
+   <circle cx="60" cy="60" r="20" fill="#11262a"/><text x="60" y="58" text-anchor="middle" style="fill:#f2f0e6;font-size:16px;font-weight:800">${r1(c.wind_speed_10m)}</text><text x="60" y="71" text-anchor="middle">კმ/სთ</text></svg>
+   <div class="place">${esc(s.n)} · ${esc(s.r)}</div>
+   <div class="kv"><span>ქარი <b>${dirName(c.wind_direction_10m)}</b></span><span>ქარის ქროლა <b>${r1(c.wind_gusts_10m)} კმ/სთ</b></span><span>დღეს <b>${r1(s.d.temperature_2m_min[T])}° / ${r1(s.d.temperature_2m_max[T])}°</b></span></div></div>`;
+  const sc=score(s,T);
+  $('exp').hidden=false;
+  $('exp').innerHTML=`<h2>დღევანდელი მოლოდინი</h2><div class="big">${verb(sc.v)} · ${sc.v}/5</div>${bars(sc.v)}<ul class="why">${sc.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p class="note" style="margin:10px 0 0">${esc(s.t)}</p>`;
+  $('days-sec').hidden=false;
+  $('days').innerHTML=days.map((t,k)=>{const i=PAST+k,d=s.d,v=score(s,i).v;return`<div class="day"><span class="d">${dayLabel(t,k)}</span><span class="c">${wcode(d.weather_code[i])}</span><span class="wnd">${arrow(d.wind_direction_10m_dominant[i])}${r1(d.wind_speed_10m_max[i])} კმ/სთ</span><span class="tt">${r1(d.temperature_2m_max[i])}° <span>${r1(d.temperature_2m_min[i])}°</span></span><div class="bar" title="მოლოდინი ${v}/5"><i style="width:${v*20}%"></i></div></div>`}).join('');
+  // spots ranking
+  const di=PAST+st.day;
+  $('spots').innerHTML=D.spots.map(x=>({x,sc:score(x,di)})).sort((a,b)=>b.sc.v-a.sc.v).map(({x,sc})=>`<div class="spot"><div><h3>${esc(x.n)}</h3><div class="r">${esc(x.r)} · ${r1(x.d.temperature_2m_min[di])}°/${r1(x.d.temperature_2m_max[di])}° · <span style="display:inline-flex;vertical-align:-3px">${arrow(x.d.wind_direction_10m_dominant[di],15)}</span> ${r1(x.d.wind_speed_10m_max[di])} კმ/სთ</div></div><div class="rank">${sc.v}</div><div class="bar"><i style="width:${sc.v*20}%"></i></div><p>${esc(verb(sc.v))} — ${esc(sc.why.slice(0,2).join(', '))}</p></div>`).join('');
+  // flow
+  const m=month();
+  $('season').innerHTML=spring()?'<b>გაზაფხულის გადაფრენა.</b> იხვი სამხრეთიდან ბრუნდება ჩრდილოეთისკენ. ნაკადს მოაქვს სამხრეთის თბილი ქარი და დათბობა; ჯავახეთის ტბები ყინულისგან თავისუფლდება.'
+   :(m>=9&&m<=11)?'<b>შემოდგომის გადაფრენა — პიკი.</b> ყოველი ცივი ფრონტი ახალ გუნდებს მოიყვანს. ჩრდილოეთის ქარის დღეებში ყველა ზონაში ელოდე ახალ იხვს.'
+   :'<b>ზამთრობა.</b> იხვის უმეტესობა უკვე გამოზამთრების ადგილებზეა (კოლხეთი, ჯანდარა, მტკვარი). ახალი ნაკადი შემოდის მხოლოდ ძლიერ აცივებასთან, როცა ჩრდილოეთში წყალი იყინება.';
+  $('zones').innerHTML=Object.keys(ZONES).map(zk=>{const z=ZONES[zk];const rows=[0,1,2,3].map(k=>({k,...flow(zk,PAST+k)}));const best=rows.reduce((a,b)=>b.p>a.p?b:a);
+   return`<div class="zone"><h3>${esc(z.n)}</h3><div class="r">${esc(z.r)}</div>${rows.map(r=>`<div class="fl"><span>${dayLabel(days[r.k],r.k)}</span><div class="bar"><i style="width:${Math.max(4,r.p*100)}%;background:${r.p>=.5?'var(--hot)':'var(--acc)'}"></i></div><b>${flowWord(r.p)}</b></div>`).join('')}
+   <ul>${(best.why.length?best.why:['ნიშნები არ ჩანს — მშვიდი ამინდი']).map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`}).join('');
+}
+
+function save(){try{localStorage.setItem(KEY+'-ui',JSON.stringify(st))}catch(e){}window.claude?.hot?.snapshot?.(()=>st)}
+
+function ingest(raw,when){
+  const arr=Array.isArray(raw)?raw:[raw];
+  D={spots:SPOTS.map((s,k)=>({...s,d:arr[k].daily,c:arr[k].current})),src:{W:{d:arr[SPOTS.length].daily},E:{d:arr[SPOTS.length+1].daily}}};
+  const t=new Date(when),M=['იან','თებ','მარ','აპრ','მაი','ივნ','ივლ','აგვ','სექ','ოქტ','ნოე','დეკ'],z=n=>String(n).padStart(2,'0');
+  $('upd').textContent='განახლდა '+t.getDate()+' '+M[t.getMonth()]+', '+z(t.getHours())+':'+z(t.getMinutes());
+  render();
+}
+
+async function load(){
+  $('rico').classList.add('spin');
+  const pts=[...SPOTS,SRC.W,SRC.E];
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p.lat).join(',')+'&longitude='+pts.map(p=>p.lon).join(',')+
+   '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m'+
+   '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant'+
+   '&timezone=Asia%2FTbilisi&past_days='+PAST+'&forecast_days='+(NDAYS+1);
+  try{
+    const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();
+    try{localStorage.setItem(KEY+'-data',JSON.stringify({t:Date.now(),j}))}catch(e){}
+    ingest(j,Date.now());
+  }catch(e){
+    let c=null;try{c=JSON.parse(localStorage.getItem(KEY+'-data'))}catch(_){}
+    if(SNAP&&(!c||SNAP.t>c.t))c=SNAP;
+    if(c){ingest(c.j,c.t);$('upd').textContent+=' · ოფლაინ'}
+    else $('hero').innerHTML='<div class="msg">ამინდი ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი და დააჭირე განახლებას.</div>';
+  }
+  $('rico').classList.remove('spin');
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s){st.spot=b.dataset.s;render();save()}
+  else if(b.dataset.d){st.day=+b.dataset.d;render();save()}
+  else if(b.dataset.v){st.view=b.dataset.v;render();save();scrollTo(0,0)}
+  else if(b.id==='refresh')load();
+});
+const start=d=>{if(d&&d.view)Object.assign(st,d);render();load()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
