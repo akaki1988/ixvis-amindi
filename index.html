@@ -259,7 +259,7 @@ async function load(){
    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant'+
    '&timezone=Asia%2FTbilisi&past_days='+PAST+'&forecast_days='+(NDAYS+1);
   try{
-    const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();
+    const r=await fetch(u,{signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined});if(!r.ok)throw 0;const j=await r.json();
     try{localStorage.setItem(KEY+'-data',JSON.stringify({t:Date.now(),j}))}catch(e){}
     ingest(j,Date.now());
   }catch(e){
