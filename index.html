@@ -6,9 +6,12 @@
 <meta name="theme-color" content="#11262a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>იხვის ამინდი</title>
-<meta name="claude:search" content="A mobile duck-hunting weather app in Georgian. Shows wind and temperature for wetland spots, a daily duck activity estimate per location, and the likely zones where a new migration wave may arrive. Dark marsh-at-dawn look with bottom tab bar, like a native phone app.">
+<meta name="claude:search" content="A mobile duck-hunting weather app in Georgian. Shows wind and temperature for wetland spots, a daily duck activity estimate per location, likely zones where a new migration wave may arrive, and a satellite map with GPS track recording and a back-to-start arrow. Dark marsh-at-dawn look with bottom tab bar, like a native phone app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <style>
 :root{color-scheme:dark;--bg:#11262a;--card:#183338;--line:#26474d;--ink:#f2f0e6;--mute:#a7b9b5;--acc:#e3a83b;--hot:#ff7a59;--cold:#7cc8ff}
 *{box-sizing:border-box;min-width:0}
@@ -70,7 +73,7 @@ main{padding:0 16px calc(env(safe-area-inset-bottom) + 96px);max-width:640px;mar
 .note{font-size:13px;color:var(--mute);margin:16px 2px}
 .lead{background:#2a3f2a;border-radius:20px;padding:14px 16px;font-size:15px;margin-bottom:14px}
 .lead b{color:var(--acc)}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0c1d20;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0c1d20;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
 nav button{background:none;border:0;min-height:52px;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute);border-radius:12px}
 nav button svg{width:24px;height:24px}
 nav button[aria-current=page]{color:var(--acc)}
@@ -79,6 +82,28 @@ nav button[aria-current=page]{color:var(--acc)}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 [hidden]{display:none!important}
+#v-map{position:fixed;left:0;right:0;top:var(--ht,64px);bottom:var(--nb,70px);z-index:4;display:flex;flex-direction:column;background:var(--bg)}
+#map{flex:1;background:#0c1d20}
+.leaflet-container{font:inherit}
+.leaflet-popup-content{font-size:15px;line-height:1.4;margin:12px 14px}
+.leaflet-popup-content b{font-size:16px}
+.leaflet-popup-content button{margin-top:8px;min-height:40px;padding:6px 14px;border-radius:20px;border:0;background:#e3a83b;color:#1b1408;font-weight:600}
+.mtools{position:absolute;right:12px;top:12px;z-index:500;display:grid;gap:10px}
+.mtools .ib{background:#11262a;box-shadow:0 2px 8px #0008}
+.mbar{background:var(--bg);border-top:1px solid var(--line);padding:10px 12px}
+.mstat{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:8px}
+.mstat b{color:var(--ink);font-size:16px}
+.mbtns{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;padding:6px 10px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1b1408}
+.btn.rec{background:#c8432b;border-color:#c8432b;color:#fff}
+.btn.on{outline:2px solid var(--acc)}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.backp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-bottom:10px;background:#2a3f2a;border-radius:16px;padding:10px 14px}
+.backp svg{width:84px;height:84px;transition:transform .3s}
+.backp .dist{font-size:30px;font-weight:800;line-height:1.1;color:var(--acc)}
+.backp p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.backp svg{transition:none}}
 </style>
 </head>
 <body>
@@ -106,14 +131,35 @@ nav button[aria-current=page]{color:var(--acc)}
     <div id="zones"></div>
     <p class="note">ახალი ნაკადი ჩვეულებრივ ცივ ფრონტს მოყვება: ჩრდილოეთის ქარი, მკვეთრი აცივება და ყინვა ჩრდილოეთში (ყუბანი, დაღესტანი) იხვს სამხრეთით, ჩვენკენ წამოწევს. გაზაფხულზე პირიქით — სამხრეთის თბილი ქარი მოაქვს უკან მომავალი გუნდები.</p>
   </section>
+  <section id="v-map" hidden>
+    <div id="map" aria-label="რუკა"></div>
+    <div class="mtools">
+      <button class="ib" id="m-me" aria-label="ჩემი ადგილი"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+      <button class="ib" id="m-lyr" aria-label="რუკის ტიპი"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
+    </div>
+    <div class="mbar">
+      <div class="backp" id="backp" hidden>
+        <svg viewBox="0 0 100 100" id="barrow" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#11262a" stroke="#e3a83b" stroke-width="3"/><path d="M50 10l20 50H56v30H44V60H30z" fill="#e3a83b"/></svg>
+        <div><div class="dist" id="bdist">—</div><p id="btxt">ველოდები GPS-ს…</p></div>
+      </div>
+      <div class="mstat" id="mstat">მარშრუტი გამორთულია</div>
+      <div class="mbtns">
+        <button class="btn pri" id="m-trk">მარშრუტის ჩართვა</button>
+        <button class="btn" id="m-back">უკან დაბრუნება</button>
+        <button class="btn" id="m-clr" aria-label="მარშრუტის წაშლა">წაშლა</button>
+      </div>
+    </div>
+  </section>
   <p class="note">ამინდი: Open-Meteo. ლოკაციების კოორდინატები მიახლოებითია. პროგნოზი შეფასებაა, გარანტია არა.</p>
 </main>
 
 <nav aria-label="განყოფილებები">
   <button data-v="weather" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>ამინდი</button>
   <button data-v="spots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>ლოკაციები</button>
-  <button data-v="flow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10l4 2 4-5 4 5 4-2 4 2M4 17l3 1.5 3-3.5 3 3.5 3-1.5"/></svg>ახალი ნაკადი</button>
+  <button data-v="flow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10l4 2 4-5 4 5 4-2 4 2M4 17l3 1.5 3-3.5 3 3.5 3-1.5"/></svg>ნაკადი</button>
+  <button data-v="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>რუკა</button>
 </nav>
+<script src="leaflet.js"></script>
 
 <script>
 const SNAP = null; /*__SNAP__*/
@@ -210,9 +256,11 @@ const bars=v=>'<div class="score" aria-hidden="true">'+[1,2,3,4,5].map(k=>`<i cl
 
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.dataset.v===st.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  ['weather','spots','flow'].forEach(v=>$('v-'+v).hidden=v!==st.view);
+  ['weather','spots','flow','map'].forEach(v=>$('v-'+v).hidden=v!==st.view);
+  if(st.view==='map')mapShow();
   $('chips').innerHTML=SPOTS.map(s=>`<button class="chip" data-s="${s.id}" aria-pressed="${s.id===st.spot}">${esc(s.n)}</button>`).join('');
   if(!D)return;
+  mapSpots();
   const days=D.spots[0].d.time.slice(PAST,PAST+NDAYS);
   $('dchips').innerHTML=days.map((t,i)=>`<button class="chip" data-d="${i}" aria-pressed="${i===st.day}">${dayLabel(t,i)}</button>`).join('');
   const s=D.spots.find(x=>x.id===st.spot)||D.spots[0],c=s.c,T=PAST;
@@ -273,11 +321,108 @@ async function load(){
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.s){st.spot=b.dataset.s;render();save()}
+  if(b.dataset.s){st.spot=b.dataset.s;if(b.dataset.go)st.view='weather';render();save();if(b.dataset.go)scrollTo(0,0)}
   else if(b.dataset.d){st.day=+b.dataset.d;render();save()}
   else if(b.dataset.v){st.view=b.dataset.v;render();save();scrollTo(0,0)}
   else if(b.id==='refresh')load();
 });
+
+// ---------- რუკა, მარშრუტი, უკან დაბრუნება ----------
+const TK=KEY+'-track';
+let map=null,lyr=0,layers=[],spotLayer=null,meDot=null,meAcc=null,line=null,startDot=null,backLine=null;
+let trk={on:false,pts:[],start:null},me=null,watch=null,back=false,heading=null,wake=null,clrArm=0;
+try{Object.assign(trk,JSON.parse(localStorage.getItem(TK)||'{}'))}catch(e){}
+const saveTrk=()=>{try{localStorage.setItem(TK,JSON.stringify(trk))}catch(e){}};
+const rad=x=>x*Math.PI/180;
+function dist(a,b){const R=6371000,dl=rad(b[0]-a[0]),dn=rad(b[1]-a[1]),q=Math.sin(dl/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
+function bearing(a,b){const y=Math.sin(rad(b[1]-a[1]))*Math.cos(rad(b[0])),x=Math.cos(rad(a[0]))*Math.sin(rad(b[0]))-Math.sin(rad(a[0]))*Math.cos(rad(b[0]))*Math.cos(rad(b[1]-a[1]));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+const fmtD=m=>m<1000?Math.round(m)+' მ':(m/1000).toFixed(m<10000?2:1)+' კმ';
+const trkLen=()=>trk.pts.reduce((s,p,i)=>i?s+dist(trk.pts[i-1],p):0,0);
+function fmtT(ms){const m=Math.round(ms/60000);return m<60?m+' წთ':Math.floor(m/60)+' სთ '+(m%60)+' წთ'}
+
+function sizes(){const r=document.documentElement.style;r.setProperty('--ht',document.querySelector('header').offsetHeight+'px');r.setProperty('--nb',document.querySelector('nav').offsetHeight+'px')}
+function mapShow(){
+  sizes();
+  if(!window.L){$('map').innerHTML='<div class="msg">რუკა ვერ ჩაიტვირთა — საჭიროა ინტერნეტი პირველ გახსნაზე.</div>';return}
+  if(!map){
+    map=L.map('map',{zoomControl:true,attributionControl:true}).setView([42.0,43.6],7);
+    const E='https://server.arcgisonline.com/ArcGIS/rest/services/';
+    layers=[L.layerGroup([L.tileLayer(E+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'}),L.tileLayer(E+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18})]),
+            L.tileLayer(E+'World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'})];
+    layers[0].addTo(map);
+    spotLayer=L.layerGroup().addTo(map);
+    line=L.polyline(trk.pts,{color:'#ff5c3a',weight:5,opacity:.95}).addTo(map);
+    mapSpots();drawTrk();
+    if(trk.pts.length)map.fitBounds(line.getBounds(),{maxZoom:16,padding:[30,30]});
+  }
+  setTimeout(()=>map.invalidateSize(),50);
+  if(trk.on&&watch==null)startWatch();
+  ui();
+}
+function mapSpots(){
+  if(!map||!D)return;spotLayer.clearLayers();
+  D.spots.forEach(s=>{const v=score(s,PAST).v,c=v>=4?'#e3a83b':v>=3?'#f2d27a':'#8fa3a0';
+    L.circleMarker([s.lat,s.lon],{radius:11,color:'#11262a',weight:2,fillColor:c,fillOpacity:1}).addTo(spotLayer)
+     .bindTooltip(s.n,{permanent:false,direction:'top'})
+     .bindPopup(`<b>${esc(s.n)}</b><br>${esc(s.r)}<br>დღეს: ${esc(verb(v))} · ${v}/5<br>${r1(s.c.temperature_2m)}°, ქარი ${r1(s.c.wind_speed_10m)} კმ/სთ<br><button data-s="${s.id}" data-go="1">ამინდის ნახვა</button>`)});
+}
+function drawTrk(){
+  if(!map)return;line.setLatLngs(trk.pts);
+  if(trk.start){if(!startDot)startDot=L.circleMarker(trk.start,{radius:9,color:'#fff',weight:3,fillColor:'#2e9e5b',fillOpacity:1}).addTo(map).bindTooltip('სტარტი',{permanent:true,direction:'right',offset:[10,0]});else startDot.setLatLng(trk.start)}
+  else if(startDot){startDot.remove();startDot=null}
+}
+function ui(){
+  const t=$('m-trk');t.textContent=trk.on?'პაუზა':(trk.pts.length?'გაგრძელება':'მარშრუტის ჩართვა');t.className='btn '+(trk.on?'rec':'pri');
+  $('m-back').classList.toggle('on',back);$('m-back').textContent=back?'უკან: ჩართულია':'უკან დაბრუნება';
+  $('m-clr').hidden=trk.on||!trk.pts.length;$('m-clr').textContent=clrArm?'დარწმუნდი?':'წაშლა';
+  $('backp').hidden=!back;
+  const n=trk.pts.length,len=trkLen(),dt=n>1?trk.pts[n-1][2]-trk.pts[0][2]:0;
+  $('mstat').innerHTML=n?`<span>გავლილი <b>${fmtD(len)}</b></span><span>დრო <b>${fmtT(dt)}</b></span>${me?`<span>GPS ±${Math.round(me.acc)} მ</span>`:''}${trk.on?'<span style="color:#ff7a59">● იწერება</span>':''}`
+    :(trk.on?'ველოდები GPS-ს… დადექი ღია ადგილას':(me?`GPS ±${Math.round(me.acc)} მ · მარშრუტი გამორთულია`:'მარშრუტი გამორთულია'));
+  backUi();
+}
+function backUi(){
+  if(!back)return;
+  if(backLine){backLine.remove();backLine=null}
+  if(!trk.start){$('bdist').textContent='—';$('btxt').textContent='სტარტის წერტილი ჯერ არ არის — ჩართე მარშრუტი.';return}
+  if(!me){$('bdist').textContent='—';$('btxt').textContent='ველოდები GPS-ს…';return}
+  const p=[me.lat,me.lon],d=dist(p,trk.start),b=bearing(p,trk.start);
+  $('bdist').textContent=fmtD(d);
+  const rot=heading==null?b:b-heading;
+  $('barrow').style.transform=`rotate(${rot}deg)`;
+  $('btxt').textContent=d<25?'მოხვედი სტარტთან!':heading==null?`სტარტი ${DIRS[Math.round(b/45)%8]} მხარესაა, ${Math.round(b)}°. ისარი: ჩრდილოეთი ზემოთ.`:`ისარს მიჰყევი — ტელეფონი ჰორიზონტალურად დაიჭირე. გავლილი ხაზი წითლადაა.`;
+  if(map)backLine=L.polyline([p,trk.start],{color:'#2e9e5b',weight:3,dashArray:'8 8'}).addTo(map);
+}
+function onPos(pos){
+  const c=pos.coords;me={lat:c.latitude,lon:c.longitude,acc:c.accuracy};
+  if(map){const ll=[me.lat,me.lon];
+    if(!meDot){meAcc=L.circle(ll,{radius:me.acc,color:'#4aa8ff',weight:1,fillOpacity:.12}).addTo(map);meDot=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2f8cff',fillOpacity:1}).addTo(map)}
+    else{meDot.setLatLng(ll);meAcc.setLatLng(ll).setRadius(me.acc)}}
+  if(trk.on&&c.accuracy<=(trk.pts.length?40:80)){
+    const p=[+me.lat.toFixed(6),+me.lon.toFixed(6),Date.now()],last=trk.pts[trk.pts.length-1];
+    if(!trk.start)trk.start=[p[0],p[1]];
+    if(!last||dist(last,p)>=6){trk.pts.push(p);saveTrk();drawTrk()}
+  }
+  ui();
+}
+function onErr(e){$('mstat').textContent=e.code===1?'ლოკაციაზე წვდომა აკრძალულია. iPhone: Settings → Privacy → Location Services → Safari Websites → While Using.':'GPS ვერ ვიპოვე — სცადე ღია ადგილას.'}
+function startWatch(){if(!navigator.geolocation){$('mstat').textContent='ამ მოწყობილობას GPS არ აქვს';return}
+  if(watch==null)watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:30000})}
+function stopWatch(){if(watch!=null&&!back){navigator.geolocation.clearWatch(watch);watch=null}}
+async function keepAwake(on){try{if(on&&'wakeLock'in navigator){wake=await navigator.wakeLock.request('screen')}else if(!on&&wake){await wake.release();wake=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(trk.on||back))keepAwake(true)});
+function onOri(e){let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null){heading=h;backUi()}}
+async function compass(){
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')return}
+    addEventListener('deviceorientation',onOri,true);addEventListener('deviceorientationabsolute',onOri,true)}catch(e){}
+}
+$('m-trk').addEventListener('click',()=>{trk.on=!trk.on;saveTrk();if(trk.on){startWatch();keepAwake(true)}else{stopWatch();if(!back)keepAwake(false)}clrArm=0;ui()});
+$('m-back').addEventListener('click',()=>{back=!back;if(back){compass();startWatch();keepAwake(true);if(map&&trk.start&&me)map.fitBounds([[me.lat,me.lon],trk.start],{padding:[40,40],maxZoom:17})}else{if(backLine){backLine.remove();backLine=null}stopWatch();if(!trk.on)keepAwake(false)}ui()});
+$('m-clr').addEventListener('click',()=>{if(!clrArm){clrArm=1;ui();setTimeout(()=>{clrArm=0;ui()},3000);return}trk={on:false,pts:[],start:null};clrArm=0;saveTrk();drawTrk();ui()});
+$('m-me').addEventListener('click',()=>{startWatch();if(map&&me)map.setView([me.lat,me.lon],Math.max(map.getZoom(),15));else{const f=p=>{map&&map.setView([p.coords.latitude,p.coords.longitude],15)};navigator.geolocation&&navigator.geolocation.getCurrentPosition(f,onErr,{enableHighAccuracy:true,timeout:20000})}});
+$('m-lyr').addEventListener('click',()=>{if(!map)return;layers[lyr].remove();lyr=1-lyr;layers[lyr].addTo(map);line.bringToFront()});
+addEventListener('resize',()=>{if(st.view==='map'){sizes();map&&map.invalidateSize()}});
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 const start=d=>{if(d&&d.view)Object.assign(st,d);render();load()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
