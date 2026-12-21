@@ -1,5 +1,5 @@
 // ინახავს აპს და უკვე ნანახ რუკის ფილებს, რომ ტყეში ინტერნეტის გარეშეც იმუშაოს
-const APP='ixvi-app-v2',TILES='ixvi-tiles',MAXT=6000;
+const APP='ixvi-app-v3',TILES='ixvi-tiles',MAXT=6000;
 const SHELL=['./','./index.html','./manifest.json','./icon.png','./leaflet.css','./leaflet.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==APP&&k!==TILES).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

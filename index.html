@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#11262a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>იხვის ამინდი</title>
-<meta name="claude:search" content="A mobile duck-hunting weather app in Georgian. Shows wind and temperature for wetland spots, a daily duck activity estimate per location, likely zones where a new migration wave may arrive, and a satellite map with GPS track recording and a back-to-start arrow. Dark marsh-at-dawn look with bottom tab bar, like a native phone app.">
+<meta name="claude:search" content="A mobile duck-hunting weather app in Georgian. Shows wind and temperature for wetland spots, a daily duck activity estimate per location, likely zones where a new migration wave may arrive, and a satellite map with GPS track recording, saved routes and places, GPX export and a back-to-start arrow. Dark marsh-at-dawn look with bottom tab bar, like a native phone app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="leaflet.css">
@@ -93,7 +93,22 @@ nav button[aria-current=page]{color:var(--acc)}
 .mbar{background:var(--bg);border-top:1px solid var(--line);padding:10px 12px}
 .mstat{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:8px}
 .mstat b{color:var(--ink);font-size:16px}
-.mbtns{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.mbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.sheet{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;max-height:46vh;overflow-y:auto}
+.sheet h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.sheet h4{margin:12px 0 4px;font-size:14px;color:var(--mute);font-weight:600}
+.sheet input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;margin-bottom:10px}
+.sheet input:focus-visible{outline:2px solid var(--acc)}
+.sheet .row{display:flex;gap:8px;flex-wrap:wrap}
+.sheet .row .btn{flex:1}
+.sv{border-top:1px solid var(--line);padding:10px 0}
+.sv:first-of-type{border-top:0}
+.sv b{display:block;font-size:16px}
+.sv small{color:var(--mute);font-size:13px}
+.sv .row{margin-top:6px}
+.sv .btn{min-height:40px;font-size:14px;padding:4px 10px;flex:none}
+.x{background:none;border:0;min-width:44px;min-height:44px;font-size:24px;line-height:1;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;margin:4px 0}
 .btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;padding:6px 10px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#1b1408}
 .btn.rec{background:#c8432b;border-color:#c8432b;color:#fff}
@@ -135,9 +150,12 @@ nav button[aria-current=page]{color:var(--acc)}
     <div id="map" aria-label="რუკა"></div>
     <div class="mtools">
       <button class="ib" id="m-me" aria-label="ჩემი ადგილი"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+      <button class="ib" id="m-pin" aria-label="წერტილის შენახვა"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><path d="M12 8v5M9.5 10.5h5"/></svg></button>
+      <button class="ib" id="m-list" aria-label="შენახული"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
       <button class="ib" id="m-lyr" aria-label="რუკის ტიპი"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
     </div>
     <div class="mbar">
+      <div class="sheet" id="sheet" hidden></div>
       <div class="backp" id="backp" hidden>
         <svg viewBox="0 0 100 100" id="barrow" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#11262a" stroke="#e3a83b" stroke-width="3"/><path d="M50 10l20 50H56v30H44V60H30z" fill="#e3a83b"/></svg>
         <div><div class="dist" id="bdist">—</div><p id="btxt">ველოდები GPS-ს…</p></div>
@@ -146,6 +164,7 @@ nav button[aria-current=page]{color:var(--acc)}
       <div class="mbtns">
         <button class="btn pri" id="m-trk">მარშრუტის ჩართვა</button>
         <button class="btn" id="m-back">უკან დაბრუნება</button>
+        <button class="btn" id="m-save">შენახვა</button>
         <button class="btn" id="m-clr" aria-label="მარშრუტის წაშლა">წაშლა</button>
       </div>
     </div>
@@ -352,7 +371,8 @@ function mapShow(){
     layers[0].addTo(map);
     spotLayer=L.layerGroup().addTo(map);
     line=L.polyline(trk.pts,{color:'#ff5c3a',weight:5,opacity:.95}).addTo(map);
-    mapSpots();drawTrk();
+    pinLayer=L.layerGroup().addTo(map);viewLayer=L.layerGroup().addTo(map);
+    mapSpots();drawTrk();drawPins();
     if(trk.pts.length)map.fitBounds(line.getBounds(),{maxZoom:16,padding:[30,30]});
   }
   setTimeout(()=>map.invalidateSize(),50);
@@ -374,7 +394,7 @@ function drawTrk(){
 function ui(){
   const t=$('m-trk');t.textContent=trk.on?'პაუზა':(trk.pts.length?'გაგრძელება':'მარშრუტის ჩართვა');t.className='btn '+(trk.on?'rec':'pri');
   $('m-back').classList.toggle('on',back);$('m-back').textContent=back?'უკან: ჩართულია':'უკან დაბრუნება';
-  $('m-clr').hidden=trk.on||!trk.pts.length;$('m-clr').textContent=clrArm?'დარწმუნდი?':'წაშლა';
+  $('m-clr').hidden=$('m-save').hidden=trk.on||!trk.pts.length;$('m-clr').textContent=clrArm?'დარწმუნდი?':'წაშლა';
   $('backp').hidden=!back;
   const n=trk.pts.length,len=trkLen(),dt=n>1?trk.pts[n-1][2]-trk.pts[0][2]:0;
   $('mstat').innerHTML=n?`<span>გავლილი <b>${fmtD(len)}</b></span><span>დრო <b>${fmtT(dt)}</b></span>${me?`<span>GPS ±${Math.round(me.acc)} მ</span>`:''}${trk.on?'<span style="color:#ff7a59">● იწერება</span>':''}`
@@ -384,17 +404,18 @@ function ui(){
 function backUi(){
   if(!back)return;
   if(backLine){backLine.remove();backLine=null}
-  if(!trk.start){$('bdist').textContent='—';$('btxt').textContent='სტარტის წერტილი ჯერ არ არის — ჩართე მარშრუტი.';return}
+  const T=tgt?tgt.ll:trk.start,TN=tgt?tgt.n:'სტარტი';
+  if(!T){$('bdist').textContent='—';$('btxt').textContent='სტარტის წერტილი ჯერ არ არის — ჩართე მარშრუტი ან აირჩიე შენახული წერტილი.';return}
   if(!me){$('bdist').textContent='—';$('btxt').textContent='ველოდები GPS-ს…';return}
-  const p=[me.lat,me.lon],d=dist(p,trk.start),b=bearing(p,trk.start);
+  const p=[me.lat,me.lon],d=dist(p,T),b=bearing(p,T);
   $('bdist').textContent=fmtD(d);
   const rot=heading==null?b:b-heading;
   $('barrow').style.transform=`rotate(${rot}deg)`;
-  $('btxt').textContent=d<25?'მოხვედი სტარტთან!':heading==null?`სტარტი ${DIRS[Math.round(b/45)%8]} მხარესაა, ${Math.round(b)}°. ისარი: ჩრდილოეთი ზემოთ.`:`ისარს მიჰყევი — ტელეფონი ჰორიზონტალურად დაიჭირე. გავლილი ხაზი წითლადაა.`;
-  if(map)backLine=L.polyline([p,trk.start],{color:'#2e9e5b',weight:3,dashArray:'8 8'}).addTo(map);
+  $('btxt').textContent=d<25?'მოხვედი: '+TN+'!':heading==null?`${TN} — ${DIRS[Math.round(b/45)%8]} მხარესაა, ${Math.round(b)}°. ისარი: ჩრდილოეთი ზემოთ.`:`${TN}: ისარს მიჰყევი — ტელეფონი ჰორიზონტალურად დაიჭირე. გავლილი ხაზი წითლადაა.`;
+  if(map)backLine=L.polyline([p,T],{color:'#2e9e5b',weight:3,dashArray:'8 8'}).addTo(map);
 }
 function onPos(pos){
-  const c=pos.coords;me={lat:c.latitude,lon:c.longitude,acc:c.accuracy};
+  const c=pos.coords,first=!me;me={lat:c.latitude,lon:c.longitude,acc:c.accuracy};
   if(map){const ll=[me.lat,me.lon];
     if(!meDot){meAcc=L.circle(ll,{radius:me.acc,color:'#4aa8ff',weight:1,fillOpacity:.12}).addTo(map);meDot=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2f8cff',fillOpacity:1}).addTo(map)}
     else{meDot.setLatLng(ll);meAcc.setLatLng(ll).setRadius(me.acc)}}
@@ -403,7 +424,7 @@ function onPos(pos){
     if(!trk.start)trk.start=[p[0],p[1]];
     if(!last||dist(last,p)>=6){trk.pts.push(p);saveTrk();drawTrk()}
   }
-  ui();
+  ui();if(sheet==='pin'&&first)renderSheet();
 }
 function onErr(e){$('mstat').textContent=e.code===1?'ლოკაციაზე წვდომა აკრძალულია. iPhone: Settings → Privacy → Location Services → Safari Websites → While Using.':'GPS ვერ ვიპოვე — სცადე ღია ადგილას.'}
 function startWatch(){if(!navigator.geolocation){$('mstat').textContent='ამ მოწყობილობას GPS არ აქვს';return}
@@ -417,12 +438,61 @@ async function compass(){
     addEventListener('deviceorientation',onOri,true);addEventListener('deviceorientationabsolute',onOri,true)}catch(e){}
 }
 $('m-trk').addEventListener('click',()=>{trk.on=!trk.on;saveTrk();if(trk.on){startWatch();keepAwake(true)}else{stopWatch();if(!back)keepAwake(false)}clrArm=0;ui()});
-$('m-back').addEventListener('click',()=>{back=!back;if(back){compass();startWatch();keepAwake(true);if(map&&trk.start&&me)map.fitBounds([[me.lat,me.lon],trk.start],{padding:[40,40],maxZoom:17})}else{if(backLine){backLine.remove();backLine=null}stopWatch();if(!trk.on)keepAwake(false)}ui()});
+$('m-back').addEventListener('click',()=>{back=!back;if(back){compass();startWatch();keepAwake(true);fitTarget()}else{if(backLine){backLine.remove();backLine=null}stopWatch();if(!trk.on)keepAwake(false)}ui()});
 $('m-clr').addEventListener('click',()=>{if(!clrArm){clrArm=1;ui();setTimeout(()=>{clrArm=0;ui()},3000);return}trk={on:false,pts:[],start:null};clrArm=0;saveTrk();drawTrk();ui()});
 $('m-me').addEventListener('click',()=>{startWatch();if(map&&me)map.setView([me.lat,me.lon],Math.max(map.getZoom(),15));else{const f=p=>{map&&map.setView([p.coords.latitude,p.coords.longitude],15)};navigator.geolocation&&navigator.geolocation.getCurrentPosition(f,onErr,{enableHighAccuracy:true,timeout:20000})}});
 $('m-lyr').addEventListener('click',()=>{if(!map)return;layers[lyr].remove();lyr=1-lyr;layers[lyr].addTo(map);line.bringToFront()});
 addEventListener('resize',()=>{if(st.view==='map'){sizes();map&&map.invalidateSize()}});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// ---------- შენახვა: მარშრუტები და წერტილები ----------
+const SK=KEY+'-saved';
+let sv={routes:[],pins:[]},tgt=null,pinLayer=null,viewLayer=null,sheet=null,delArm=null,pinType='მანქანა';
+try{Object.assign(sv,JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){}
+const saveSv=()=>{try{localStorage.setItem(SK,JSON.stringify(sv));return true}catch(e){alert('ვერ შეინახა — ტელეფონის მეხსიერება სავსეა?');return false}};
+const fmtDate=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return d.getDate()+' '+['იან','თებ','მარ','აპრ','მაი','ივნ','ივლ','აგვ','სექ','ოქტ','ნოე','დეკ'][d.getMonth()]+', '+z(d.getHours())+':'+z(d.getMinutes())};
+const near=ll=>{let best=null,bd=1e12;SPOTS.forEach(s=>{const d=dist(ll,[s.lat,s.lon]);if(d<bd){bd=d;best=s}});return bd<15000?best.n:''};
+function drawPins(){if(!pinLayer)return;pinLayer.clearLayers();sv.pins.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:8,color:'#fff',weight:2,fillColor:'#b48cff',fillOpacity:1}).addTo(pinLayer).bindTooltip(p.n,{permanent:true,direction:'right',offset:[8,0]}))}
+function openSheet(kind){sheet=kind;delArm=null;renderSheet();$('sheet').hidden=false;setTimeout(()=>map&&map.invalidateSize(),60)}
+function closeSheet(){sheet=null;$('sheet').hidden=true;setTimeout(()=>map&&map.invalidateSize(),60)}
+function renderSheet(){
+  const s=$('sheet'),X='<button class="x" data-a="close" aria-label="დახურვა">×</button>';
+  if(sheet==='save'){const nm=fmtDate(trk.pts[0]?trk.pts[0][2]:Date.now())+(trk.start&&near(trk.start)?' · '+near(trk.start):'');
+    s.innerHTML=`<h3>მარშრუტის შენახვა${X}</h3><input id="sv-name" maxlength="60" value="${esc(nm)}" aria-label="სახელი"><div class="row"><button class="btn pri" data-a="dosave">შენახვა</button></div><p class="empty">${fmtD(trkLen())} · ${trk.pts.length} წერტილი. შენახვის მერე მიმდინარე მარშრუტი გასუფთავდება.</p>`}
+  else if(sheet==='pin'){const types=['მანქანა','სამალავი','იხვის ადგილი','სხვა'];
+    s.innerHTML=`<h3>ადგილის შენახვა${X}</h3><div class="chips" style="margin:0 0 8px;padding:0">${types.map(t=>`<button class="chip" data-a="ptype" data-i="${t}" aria-pressed="${t===pinType}">${t}</button>`).join('')}</div><input id="pin-name" maxlength="60" value="${esc(pinType)}" aria-label="სახელი"><div class="row"><button class="btn pri" data-a="dopin">${me?'შენახვა აქ':'ველოდები GPS-ს…'}</button></div><p class="empty">${me?`შენი ადგილი, სიზუსტე ±${Math.round(me.acc)} მ`:'GPS ჯერ არ არის — დაიცადე რამდენიმე წამი.'}</p>`}
+  else{
+    const R=sv.routes.map(r=>`<div class="sv"><b>${esc(r.n)}</b><small>${fmtDate(r.t)} · ${fmtD(r.len||0)}</small><div class="row"><button class="btn" data-a="rshow" data-i="${r.id}">რუკაზე</button><button class="btn" data-a="rback" data-i="${r.id}">უკან</button><button class="btn" data-a="gpx" data-i="${r.id}">GPX</button><button class="btn" data-a="rdel" data-i="${r.id}">${delArm==='r'+r.id?'დარწმუნდი?':'წაშლა'}</button></div></div>`).join('');
+    const P=sv.pins.map(p=>`<div class="sv"><b>${esc(p.n)}</b><small>${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon]))+' შენგან':''}</small><div class="row"><button class="btn" data-a="pback" data-i="${p.id}">მიმიყვანე</button><button class="btn" data-a="pshow" data-i="${p.id}">რუკაზე</button><button class="btn" data-a="pdel" data-i="${p.id}">${delArm==='p'+p.id?'დარწმუნდი?':'წაშლა'}</button></div></div>`).join('');
+    s.innerHTML=`<h3>შენახული${X}</h3>${tgt?`<p class="empty">უკან დაბრუნების მიზანი: <b style="display:inline;color:var(--acc)">${esc(tgt.n)}</b> <button class="btn" data-a="tclr" style="min-height:36px;font-size:13px">სტარტზე დაბრუნება</button></p>`:''}<h4>მარშრუტები</h4>${R||'<p class="empty">ჯერ არცერთი. ჩართე მარშრუტი, მერე „პაუზა" → „შენახვა".</p>'}<h4>ადგილები</h4>${P||'<p class="empty">ჯერ არცერთი. ზემოთ ნიშნულის ღილაკით შეინახე მანქანა, სამალავი…</p>'}`}
+}
+function gpx(r){
+  const x=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+  const body=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="ixvis-amindi" xmlns="http://www.topografix.com/GPX/1/1">\n${sv.pins.map(p=>`<wpt lat="${p.lat}" lon="${p.lon}"><name>${x(p.n)}</name></wpt>`).join('\n')}\n<trk><name>${x(r.n)}</name><trkseg>\n${r.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(p[2]).toISOString()}</time></trkpt>`).join('\n')}\n</trkseg></trk>\n</gpx>`;
+  const u=URL.createObjectURL(new Blob([body],{type:'application/gpx+xml'})),a=document.createElement('a');
+  a.href=u;const d=new Date(r.t),z=n=>String(n).padStart(2,'0');a.download=`marshruti-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.gpx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+}
+function fitTarget(){const T=tgt?tgt.ll:trk.start;if(map&&T)me?map.fitBounds([[me.lat,me.lon],T],{padding:[50,50],maxZoom:17}):map.setView(T,16)}
+function setTarget(ll,n){tgt={ll,n};closeSheet();if(!back)$('m-back').click();else{ui();fitTarget()}}
+$('sheet').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.i;
+  const r=sv.routes.find(x=>x.id===id),p=sv.pins.find(x=>x.id===id);
+  if(a==='close')closeSheet();
+  else if(a==='dosave'){if(!trk.pts.length)return closeSheet();sv.routes.unshift({id:Date.now(),n:$('sv-name').value.trim()||fmtDate(Date.now()),t:trk.pts[0][2],pts:trk.pts,start:trk.start,len:Math.round(trkLen())});if(saveSv()){trk={on:false,pts:[],start:null};saveTrk();drawTrk();ui();openSheet('list')}}
+  else if(a==='ptype'){pinType=b.dataset.i;renderSheet()}
+  else if(a==='dopin'){if(!me)return;sv.pins.unshift({id:Date.now(),n:$('pin-name').value.trim()||pinType,lat:+me.lat.toFixed(6),lon:+me.lon.toFixed(6),t:Date.now()});if(saveSv()){drawPins();openSheet('list')}}
+  else if(a==='rshow'&&r){viewLayer.clearLayers();const l=L.polyline(r.pts,{color:'#4aa8ff',weight:5}).addTo(viewLayer);if(r.start)L.circleMarker(r.start,{radius:8,color:'#fff',weight:3,fillColor:'#4aa8ff',fillOpacity:1}).addTo(viewLayer).bindTooltip(r.n);map.fitBounds(l.getBounds(),{padding:[30,30],maxZoom:17});closeSheet()}
+  else if(a==='rback'&&r&&r.start){viewLayer.clearLayers();L.polyline(r.pts,{color:'#4aa8ff',weight:5}).addTo(viewLayer);setTarget(r.start,'სტარტი ('+r.n+')')}
+  else if(a==='gpx'&&r)gpx(r);
+  else if(a==='pback'&&p)setTarget([p.lat,p.lon],p.n);
+  else if(a==='pshow'&&p){map.setView([p.lat,p.lon],16);closeSheet()}
+  else if(a==='tclr'){tgt=null;viewLayer&&viewLayer.clearLayers();ui();renderSheet()}
+  else if(a==='rdel'||a==='pdel'){const k=a[0]+id;if(delArm!==k){delArm=k;renderSheet();return}
+    if(a==='rdel')sv.routes=sv.routes.filter(x=>x.id!==id);else sv.pins=sv.pins.filter(x=>x.id!==id);delArm=null;saveSv();drawPins();renderSheet()}
+});
+$('m-save').addEventListener('click',()=>openSheet('save'));
+$('m-pin').addEventListener('click',()=>{startWatch();openSheet('pin')});
+$('m-list').addEventListener('click',()=>sheet==='list'?closeSheet():openSheet('list'));
 const start=d=>{if(d&&d.view)Object.assign(st,d);render();load()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
